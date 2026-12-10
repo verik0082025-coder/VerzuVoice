@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -102,7 +104,7 @@ private fun VoiceHome(hasMicPermission: () -> Boolean) {
 
     Surface(modifier = Modifier.fillMaxSize(), color = Night) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 22.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -204,7 +206,7 @@ private fun VoiceHome(hasMicPermission: () -> Boolean) {
                 Text("Надень наушники, чтобы избежать эха. Шумоподавление зависит от поддержки системного фильтра телефоном. Это обработка внутри VERZU VOICE; Android не позволяет обычному приложению подменять микрофон Roblox.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
             }
 
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(8.dp))
             Text("VERZU LABS  •  ANDROID", color = Color(0xFF626B7D), fontSize = 10.sp, letterSpacing = 1.5.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         }
     }
