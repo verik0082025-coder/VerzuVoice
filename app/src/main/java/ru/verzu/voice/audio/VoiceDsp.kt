@@ -12,7 +12,7 @@ class VoiceDsp(sampleRate: Int = 48_000) {
     private val rate = sampleRate.coerceAtLeast(8_000)
     private var phase = 0.0
 
-    enum class Preset { CLEAN, ROBOT, DONKEY, MINECRAFT, MONSTER }
+    enum class Preset { CLEAN, ROBOT, DONKEY, MINECRAFT, MONSTER, CARTOON }
 
     fun processPcm16(buffer: ShortArray, robotMix: Float, drive: Float) {
         processPcm16(buffer, buffer.size, if (robotMix > 0.5f) Preset.ROBOT else Preset.CLEAN, drive)
@@ -28,6 +28,9 @@ class VoiceDsp(sampleRate: Int = 48_000) {
             Preset.DONKEY -> { mix = 0.18f; carrierHz = 115.0; saturation = 4.2 }
             Preset.MINECRAFT -> { mix = 0.48f; carrierHz = 32.0; saturation = 2.2 }
             Preset.MONSTER -> { mix = 0.30f; carrierHz = 24.0; saturation = 6.0 }
+            // Bright, buzzy cartoon-style coloration. This is a lightweight DSP
+            // effect, not a studio-grade formant/pitch-shifting engine.
+            Preset.CARTOON -> { mix = 0.24f; carrierHz = 165.0; saturation = 1.9 }
         }
         val step = 2.0 * PI * carrierHz / rate
         val gain = saturation + drive.coerceIn(0f, 1f) * 2.0
