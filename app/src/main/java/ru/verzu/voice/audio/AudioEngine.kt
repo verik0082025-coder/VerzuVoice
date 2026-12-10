@@ -5,22 +5,31 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
-import android.media.AudioManager
+import android.media.audiofx.NoiseSuppressor
 import android.os.Process
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Low-latency in-app microphone monitor.
- *
- * Important: Android does not expose a public API for injecting this output
- * as the microphone input of Roblox or another unrelated app. This engine
- * validates capture + DSP + playback inside VERZU VOICE only.
+ * Android does not expose a public API for injecting this output as the
+ * microphone input of Roblox or another unrelated app.
  */
 class AudioEngine {
     private val running = AtomicBoolean(false)
     @Volatile private var worker: Thread? = null
-    @Volatile var preset: VoiceDsp.Preset = VoiceDsp.Preset.ROBOT
+    @Volatile var preset: VoiceDsp.Preset = VoiceDsp.Preset.CARTOON
     @Volatile var drive: Float = 0.35f
+    @Volatile private var noiseEffect: NoiseSuppressor? = null
+    @Volatile private var noiseEnabled: Boolean = true
+
+    var noiseSuppression: Boolean
+        get() = noiseEnabled
+        set(value) {
+            noiseEnabled = value
+            try {
+                noiseEffect?.enabled = value && NoiseSuppressor.isAvailable()
+            } catch (_: Exception) { }
+        }
 
     fun start(): Boolean {
         if (running.get()) return true
@@ -74,6 +83,13 @@ class AudioEngine {
         }
 
         return try {
+            if (NoiseSuppressor.isAvailable()) {
+                noiseEffect = try {
+                    NoiseSuppressor.create(input.audioSessionId)?.apply {
+                        enabled = noiseEnabled
+                    }
+                } catch (_: Exception) { null }
+            }
             input.startRecording()
             output.play()
             running.set(true)
@@ -102,6 +118,8 @@ class AudioEngine {
                     running.set(false)
                     try { input.stop() } catch (_: Exception) {}
                     try { output.pause() } catch (_: Exception) {}
+                    try { noiseEffect?.release() } catch (_: Exception) {}
+                    noiseEffect = null
                     input.release()
                     output.release()
                 }
@@ -109,6 +127,8 @@ class AudioEngine {
             true
         } catch (_: Exception) {
             running.set(false)
+            try { noiseEffect?.release() } catch (_: Exception) {}
+            noiseEffect = null
             try { input.release() } catch (_: Exception) {}
             try { output.release() } catch (_: Exception) {}
             false
