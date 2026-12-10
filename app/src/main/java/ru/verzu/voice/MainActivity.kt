@@ -72,6 +72,7 @@ private fun VoiceHome(hasMicPermission: () -> Boolean) {
     val engine = remember { AudioEngine() }
     var running by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Готов к проверке микрофона") }
+    var noiseOn by remember { mutableStateOf(true) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -84,16 +85,17 @@ private fun VoiceHome(hasMicPermission: () -> Boolean) {
     }
     val presets = listOf(
         "Оригинал" to VoiceDsp.Preset.CLEAN,
-        "Робот" to VoiceDsp.Preset.ROBOT,
         "Осёл" to VoiceDsp.Preset.DONKEY,
         "Minecraft" to VoiceDsp.Preset.MINECRAFT,
-        "Монстр" to VoiceDsp.Preset.MONSTER
+        "Монстр" to VoiceDsp.Preset.MONSTER,
+        "Мультяшный" to VoiceDsp.Preset.CARTOON
     )
-    var selected by remember { mutableStateOf(VoiceDsp.Preset.ROBOT) }
+    var selected by remember { mutableStateOf(VoiceDsp.Preset.CARTOON) }
     var drive by remember { mutableFloatStateOf(0.35f) }
 
     engine.preset = selected
     engine.drive = drive
+    engine.noiseSuppression = noiseOn
     DisposableEffect(engine) {
         onDispose { engine.stop() }
     }
@@ -101,7 +103,7 @@ private fun VoiceHome(hasMicPermission: () -> Boolean) {
     Surface(modifier = Modifier.fillMaxSize(), color = Night) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -109,7 +111,7 @@ private fun VoiceHome(hasMicPermission: () -> Boolean) {
                     Text("VOICE", color = Accent, fontSize = 30.sp, fontWeight = FontWeight.Black)
                 }
                 Box(modifier = Modifier.background(Color(0xFF20283A), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text("AUDIO TEST 0.2", color = Color(0xFFC4B5FD), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("AUDIO TEST 0.3", color = Color(0xFFC4B5FD), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -119,7 +121,7 @@ private fun VoiceHome(hasMicPermission: () -> Boolean) {
             ) {
                 Text("ГОЛОСОВОЙ ПРОФИЛЬ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Text(presets.first { it.second == selected }.first, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text("Эффект применяется к живому аудиопотоку приложения", color = Muted, fontSize = 12.sp)
+                Text("Выбирай эффект во время работы микрофона", color = Muted, fontSize = 12.sp)
                 presets.chunked(3).forEach { line ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         line.forEach { (label, preset) ->
@@ -144,9 +146,30 @@ private fun VoiceHome(hasMicPermission: () -> Boolean) {
                 modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(22.dp)).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("ИНТЕНСИВНОСТЬ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Text("ШУМОПОДАВЛЕНИЕ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Обработка", color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(if (noiseOn) "Фоновый шум: фильтр включён" else "Фоновый шум: фильтр выключен", color = Color.White, fontSize = 13.sp)
+                        Text("Используется системный фильтр Android, если он поддерживается устройством", color = Muted, fontSize = 11.sp)
+                    }
+                    Button(
+                        onClick = {
+                            noiseOn = !noiseOn
+                            engine.noiseSuppression = noiseOn
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = if (noiseOn) Accent else Color(0xFF30384A)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text(if (noiseOn) "ВКЛ" else "ВЫКЛ") }
+                }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(22.dp)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("ИНТЕНСИВНОСТЬ ЭФФЕКТА", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Обработка голоса", color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     Text("${(drive * 100).toInt()}%", color = Color(0xFFC4B5FD), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Slider(value = drive, onValueChange = { drive = it })
@@ -178,7 +201,7 @@ private fun VoiceHome(hasMicPermission: () -> Boolean) {
             ) {
                 Text(if (running) "МИКРОФОН АКТИВЕН" else "СТАТУС", color = Color(0xFFC4B5FD), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text(status, color = Color.White, fontSize = 13.sp)
-                Text("Надень проводные наушники, чтобы не возникала акустическая обратная связь. Это проверка захвата и обработки внутри VERZU VOICE; Android не позволяет обычному приложению подменять микрофон Roblox.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                Text("Надень наушники, чтобы избежать эха. Шумоподавление зависит от поддержки системного фильтра телефоном. Это обработка внутри VERZU VOICE; Android не позволяет обычному приложению подменять микрофон Roblox.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
             }
 
             Spacer(Modifier.weight(1f))
