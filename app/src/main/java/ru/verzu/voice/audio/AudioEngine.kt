@@ -20,6 +20,7 @@ class AudioEngine {
     private val running = AtomicBoolean(false)
     @Volatile private var worker: Thread? = null
     @Volatile var preset: VoiceDsp.Preset = VoiceDsp.Preset.ROBOT
+    @Volatile var drive: Float = 0.35f
 
     fun start(): Boolean {
         if (running.get()) return true
@@ -84,7 +85,7 @@ class AudioEngine {
                     while (running.get()) {
                         val count = input.read(pcm, 0, pcm.size, AudioRecord.READ_BLOCKING)
                         if (count > 0) {
-                            dsp.processPcm16(pcm, count, preset)
+                            dsp.processPcm16(pcm, count, preset, drive)
                             var offset = 0
                             while (offset < count && running.get()) {
                                 val written = output.write(
