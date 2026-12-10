@@ -70,10 +70,17 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun VoiceHome(hasMicPermission: () -> Boolean) {
     val engine = remember { AudioEngine() }
+    var running by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Готов к проверке микрофона") }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) engine.start()
+        if (granted) {
+            running = engine.start()
+            status = if (running) "Микрофон обрабатывается — надень наушники" else "Не удалось запустить аудиоустройство"
+        } else {
+            status = "Нет разрешения на микрофон"
+        }
     }
     val presets = listOf(
         "Оригинал" to VoiceDsp.Preset.CLEAN,
@@ -83,11 +90,10 @@ private fun VoiceHome(hasMicPermission: () -> Boolean) {
         "Монстр" to VoiceDsp.Preset.MONSTER
     )
     var selected by remember { mutableStateOf(VoiceDsp.Preset.ROBOT) }
-    var running by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Готов к проверке микрофона") }
     var drive by remember { mutableFloatStateOf(0.35f) }
 
     engine.preset = selected
+    engine.drive = drive
     DisposableEffect(engine) {
         onDispose { engine.stop() }
     }
